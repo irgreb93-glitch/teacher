@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodWords — Lexical Approach</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --clr-bg: #F0EDE8;
+    --clr-card: #FFFFFF;
+    --clr-accent: #E8724A;
+    --clr-accent2: #5B8DD9;
+    --clr-accent3: #58B88A;
+    --clr-accent4: #C47ED6;
+    --clr-accent5: #E8C14A;
+    --clr-text: #1A1A2E;
+    --clr-muted: #7A7A8C;
+    --clr-border: #E0DDD8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--clr-bg);
+    color: var(--clr-text);
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  h1, h2, h3, .display { font-family: 'Nunito', sans-serif; }
+
+  /* Lesson nav pills */
+  .lesson-pill {
+    cursor: pointer;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 2px solid transparent;
+    background: white;
+    color: var(--clr-muted);
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .lesson-pill:hover { border-color: var(--clr-accent); color: var(--clr-accent); }
+  .lesson-pill.active { background: var(--clr-accent); color: white; border-color: var(--clr-accent); }
+  .lesson-pill.review.active { background: var(--clr-accent4); border-color: var(--clr-accent4); }
+  .lesson-pill.review:hover { border-color: var(--clr-accent4); color: var(--clr-accent4); }
+
+  /* Mode tabs */
+  .mode-tab {
+    cursor: pointer;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--clr-muted);
+    background: white;
+    border: 2px solid var(--clr-border);
+    transition: all 0.18s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mode-tab:hover { border-color: var(--clr-accent2); color: var(--clr-accent2); }
+  .mode-tab.active { background: var(--clr-accent2); color: white; border-color: var(--clr-accent2); }
+
+  /* Flashcard flip */
+  .card-scene { perspective: 900px; }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(.4,0,.2,1);
+    cursor: pointer;
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    border-radius: 20px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  .card-front { background: white; }
+  .card-back { background: linear-gradient(135deg, #5B8DD9, #7B6DD9); color: white; transform: rotateY(180deg); }
+
+  /* Fill in */
+  .fill-input {
+    border: 2px solid var(--clr-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    min-width: 80px;
+    max-width: 200px;
+  }
+  .fill-input:focus { border-color: var(--clr-accent2); }
+  .fill-input.correct { border-color: var(--clr-accent3); background: #e8f7ef; }
+  .fill-input.wrong { border-color: var(--clr-accent); background: #fdf0ec; }
+
+  /* Match */
+  .match-chip {
+    cursor: pointer;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    border: 2px solid var(--clr-border);
+    background: white;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .match-chip:hover { border-color: var(--clr-accent2); background: #EFF4FB; }
+  .match-chip.selected { border-color: var(--clr-accent2); background: var(--clr-accent2); color: white; }
+  .match-chip.matched { border-color: var(--clr-accent3); background: var(--clr-accent3); color: white; opacity: 0.5; pointer-events: none; }
+  .match-chip.wrong-flash { border-color: var(--clr-accent); background: #fdf0ec; animation: shake 0.3s; }
+
+  /* Register sort */
+  .sort-chip {
+    display: inline-block;
+    cursor: pointer;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    background: white;
+    border: 2px solid var(--clr-border);
+    margin: 4px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .sort-chip:hover { border-color: var(--clr-accent2); }
+  .sort-chip.placed { opacity: 0.35; pointer-events: none; }
+
+  .sort-column {
+    border: 2px dashed var(--clr-border);
+    border-radius: 14px;
+    min-height: 120px;
+    padding: 12px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .sort-column.highlight { border-color: var(--clr-accent2); background: #EFF4FB; }
+  .sort-column.correct-col { border-color: var(--clr-accent3); background: #edfaf3; }
+
+  /* Draggable */
+  .draggable { cursor: grab; }
+  .draggable:active { cursor: grabbing; }
+  .drag-over { border-color: var(--clr-accent5) !important; background: #fdf9e8 !important; }
+
+  /* Real-life */
+  .scenario-btn {
+    cursor: pointer;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-weight: 600;
+    border: 2px solid var(--clr-border);
+    background: white;
+    transition: all 0.18s;
+    text-align: left;
+  }
+  .scenario-btn:hover { border-color: var(--clr-accent2); background: #EFF4FB; }
+  .scenario-btn.correct-ans { border-color: var(--clr-accent3); background: #edfaf3; }
+  .scenario-btn.wrong-ans { border-color: var(--clr-accent); background: #fdf0ec; }
+
+  /* Story builder */
+  .story-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 2px solid;
+    transition: all 0.3s;
+  }
+  .story-tag.pending { background: white; border-color: var(--clr-border); color: var(--clr-muted); }
+  .story-tag.done { background: var(--clr-accent3); border-color: var(--clr-accent3); color: white; text-decoration: line-through; }
+
+  .story-textarea {
+    width: 100%;
+    border: 2px solid var(--clr-border);
+    border-radius: 14px;
+    padding: 16px;
+    font-family: inherit;
+    font-size: 15px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+    min-height: 160px;
+  }
+  .story-textarea:focus { border-color: var(--clr-accent2); }
+
+  /* Animations */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  @keyframes pop-in {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop-in { animation: pop-in 0.25s ease; }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 6px; border-radius: 999px;
+    background: var(--clr-border);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--clr-accent2), var(--clr-accent3));
+    transition: width 0.4s ease;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--clr-border); border-radius: 3px; }
+
+  /* Responsive nav scroll */
+  .lessons-nav { overflow-x: auto; scrollbar-width: none; }
+  .lessons-nav::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div style="background: white; border-bottom: 2px solid var(--clr-border); position: sticky; top: 0; z-index: 100;">
+  <div style="max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+    <div style="font-family: Nunito; font-weight: 900; font-size: 22px; color: var(--clr-accent); flex-shrink: 0;">
+      🍽 FoodWords
+    </div>
+    <div class="lessons-nav" style="flex: 1; display: flex; gap: 8px; padding-bottom: 2px;">
+      <!-- lesson pills injected by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div style="max-width: 1100px; margin: 0 auto; padding: 24px 20px;" id="main-content">
+  <!-- dynamic content here -->
+</div>
+
+<script>
+// ===================== DATA =====================
+const LESSONS = [
+  {
+    id: 1,
+    label: 'Lesson 1',
+    title: 'Vocabulary 2.1 — Part 1',
+    subtitle: 'Containers & Food Packages',
+    color: '#E8724A',
+    items: [
+      { phrase: 'a bag of onions', context: 'I need ______ onions for the soup.', category: 'Container', fill_word: 'a bag of', fill_side: 'left' },
+      { phrase: 'a bag of potatoes', context: 'She bought ______ potatoes at the market.', category: 'Container', fill_word: 'a bag of', fill_side: 'left' },
+      { phrase: 'a bag of sugar', context: 'The recipe needs ______ sugar.', category: 'Container', fill_word: 'a bag of', fill_side: 'left' },
+      { phrase: 'a bottle of ketchup', context: 'Can you pass me ______ ketchup?', category: 'Container', fill_word: 'a bottle of', fill_side: 'left' },
+      { phrase: 'a bottle of oil', context: 'Add ______ oil to the pan.', category: 'Container', fill_word: 'a bottle of', fill_side: 'left' },
+      { phrase: 'a can of lemonade', context: 'He drank ______ lemonade after the game.', category: 'Container', fill_word: 'a can of', fill_side: 'left' },
+      { phrase: 'a can of soup', context: 'There\'s ______ soup in the cupboard.', category: 'Container', fill_word: 'a can of', fill_side: 'left' },
+      { phrase: 'a carton of eggs', context: 'We need ______ eggs for the omelette.', category: 'Container', fill_word: 'a carton of', fill_side: 'left' },
+      { phrase: 'a carton of milk', context: 'Please buy ______ milk on the way home.', category: 'Container', fill_word: 'a carton of', fill_side: 'left' },
+      { phrase: 'a carton of orange juice', context: 'I have ______ orange juice for breakfast.', category: 'Container', fill_word: 'a carton of', fill_side: 'left' },
+      { phrase: 'a jar of honey', context: 'There\'s ______ honey in the pantry.', category: 'Container', fill_word: 'a jar of', fill_side: 'left' },
+      { phrase: 'a jar of mayonnaise', context: 'Add ______ mayonnaise to the sandwich.', category: 'Container', fill_word: 'a jar of', fill_side: 'left' },
+      { phrase: 'a jar of tomato sauce', context: 'Use ______ tomato sauce for the pasta.', category: 'Container', fill_word: 'a jar of', fill_side: 'left' },
+      { phrase: 'a loaf of bread', context: 'Buy ______ bread from the bakery.', category: 'Food', fill_word: 'a loaf of', fill_side: 'left' },
+      { phrase: 'a packet of butter', context: 'I need ______ butter for the cake.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a packet of cocoa', context: 'The recipe uses ______ cocoa.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a packet of crisps', context: 'He snacked on ______ crisps while watching TV.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a packet of flour', context: 'I opened ______ flour to make bread.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a packet of Parmesan cheese', context: 'Sprinkle ______ Parmesan cheese over the pasta.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a packet of spaghetti', context: 'Boil ______ spaghetti for ten minutes.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'a tin of peas', context: 'Add ______ peas to the stew.', category: 'Container', fill_word: 'a tin of', fill_side: 'left' },
+      { phrase: 'a tin of tuna', context: 'Mix ______ tuna with mayonnaise for a sandwich.', category: 'Container', fill_word: 'a tin of', fill_side: 'left' },
+      { phrase: 'a tub of ice cream', context: 'We ate ______ ice cream after dinner.', category: 'Container', fill_word: 'a tub of', fill_side: 'left' },
+    ],
+    sortColumns: ['Container', 'Food'],
+    scenarios: [
+      {
+        situation: 'You\'re at the supermarket. You need eggs. Which do you pick up?',
+        lines: [],
+        choices: ['a bag of eggs','a carton of eggs','a tin of eggs','a loaf of eggs'],
+        correct: 1,
+        explanation: '"A carton of eggs" — eggs come in cartons, not bags or tins!'
+      },
+      {
+        situation: 'Your friend asks: "Can you grab something sweet?" You have ice cream. What do you bring?',
+        lines: [],
+        choices: ['a bottle of ice cream','a tin of ice cream','a tub of ice cream','a loaf of ice cream'],
+        correct: 2,
+        explanation: '"A tub of ice cream" — the typical container for ice cream!'
+      },
+      {
+        situation: 'You\'re making pasta. You need the red sauce. You say:',
+        lines: [],
+        choices: ['I\'ll open a jar of tomato sauce.','I\'ll open a bag of tomato sauce.','I\'ll heat a carton of tomato sauce.','I\'ll slice a tin of tomato sauce.'],
+        correct: 0,
+        explanation: 'Tomato sauce usually comes in a jar — "a jar of tomato sauce".'
+      },
+    ]
+  },
+  {
+    id: 2,
+    label: 'Lesson 2',
+    title: 'Vocabulary 2.1 — Part 2',
+    subtitle: 'Food Vocabulary & Phrases',
+    color: '#5B8DD9',
+    items: [
+      { phrase: 'bread', context: 'We always have fresh ______ at home.', category: 'Food', fill_word: 'bread', fill_side: 'right' },
+      { phrase: 'brownie', context: 'She baked a chocolate ______ for dessert.', category: 'Food', fill_word: 'brownie', fill_side: 'right' },
+      { phrase: 'crisps', context: 'He opened a packet of ______ to snack on.', category: 'Food', fill_word: 'crisps', fill_side: 'right' },
+      { phrase: 'dark chocolate', context: 'I prefer ______ to milk chocolate.', category: 'Food', fill_word: 'dark chocolate', fill_side: 'right' },
+      { phrase: 'milk chocolate', context: 'Children often prefer ______ because it\'s sweeter.', category: 'Food', fill_word: 'milk chocolate', fill_side: 'right' },
+      { phrase: 'dessert', context: 'We had chocolate cake for ______.', category: 'Food', fill_word: 'dessert', fill_side: 'right' },
+      { phrase: 'egg', context: 'Fry an ______ in olive oil for breakfast.', category: 'Food', fill_word: 'egg', fill_side: 'right' },
+      { phrase: 'favourite', context: 'Pizza is my ______ food.', category: 'Adjective/Other', fill_word: 'favourite', fill_side: 'right' },
+      { phrase: 'flour', context: 'Mix the ______ with butter and sugar.', category: 'Food', fill_word: 'flour', fill_side: 'right' },
+      { phrase: 'for dessert', context: 'We had strawberry ice cream ______.', category: 'Phrase', fill_word: 'for dessert', fill_side: 'right' },
+      { phrase: 'freezer', context: 'Keep the ice cream in the ______.', category: 'Kitchen', fill_word: 'freezer', fill_side: 'right' },
+      { phrase: 'get a takeaway', context: 'I don\'t want to cook tonight — let\'s ______.', category: 'Phrase', fill_word: 'get a takeaway', fill_side: 'right' },
+      { phrase: 'honey', context: 'She put ______ in her tea instead of sugar.', category: 'Food', fill_word: 'honey', fill_side: 'right' },
+      { phrase: 'ingredients', context: 'Read the list of ______ before cooking.', category: 'Food/Cooking', fill_word: 'ingredients', fill_side: 'right' },
+      { phrase: 'juice', context: 'She drinks orange ______ every morning.', category: 'Food', fill_word: 'juice', fill_side: 'right' },
+      { phrase: 'ketchup', context: 'He put ______ on his chips.', category: 'Food', fill_word: 'ketchup', fill_side: 'right' },
+      { phrase: 'lemonade', context: 'On a hot day, I love cold ______.', category: 'Food', fill_word: 'lemonade', fill_side: 'right' },
+      { phrase: 'make a snack', context: 'I\'m hungry — I\'ll go and ______.', category: 'Phrase', fill_word: 'make a snack', fill_side: 'right' },
+      { phrase: 'mayonnaise', context: 'The tuna sandwich has ______ in it.', category: 'Food', fill_word: 'mayonnaise', fill_side: 'right' },
+      { phrase: 'milk', context: 'Add a glass of ______ to the mixture.', category: 'Food', fill_word: 'milk', fill_side: 'right' },
+      { phrase: 'oil', context: 'Heat the ______ in the pan first.', category: 'Food', fill_word: 'oil', fill_side: 'right' },
+      { phrase: 'on the way back', context: 'Can you buy bread ______?', category: 'Phrase', fill_word: 'on the way back', fill_side: 'right' },
+      { phrase: 'onion', context: 'Chop the ______ and fry it in oil.', category: 'Food', fill_word: 'onion', fill_side: 'right' },
+      { phrase: 'pepper', context: 'Season with salt and ______.', category: 'Food', fill_word: 'pepper', fill_side: 'right' },
+      { phrase: 'potato', context: 'Boil the ______ for twenty minutes.', category: 'Food', fill_word: 'potato', fill_side: 'right' },
+      { phrase: 'prepare', context: 'She loves to ______ meals for her family.', category: 'Verb', fill_word: 'prepare', fill_side: 'right' },
+      { phrase: 'salt', context: 'Add a pinch of ______ to the dough.', category: 'Food', fill_word: 'salt', fill_side: 'right' },
+      { phrase: 'sauce', context: 'The pasta had a rich tomato ______.', category: 'Food', fill_word: 'sauce', fill_side: 'right' },
+      { phrase: 'snack', context: 'Crisps are a popular afternoon ______.', category: 'Food', fill_word: 'snack', fill_side: 'right' },
+      { phrase: 'soup', context: 'She made chicken ______ when I was ill.', category: 'Food', fill_word: 'soup', fill_side: 'right' },
+      { phrase: 'spaghetti Bolognese', context: 'My mum makes the best ______ in the world.', category: 'Food', fill_word: 'spaghetti Bolognese', fill_side: 'right' },
+      { phrase: 'strawberry', context: 'I love ______ ice cream in summer.', category: 'Food', fill_word: 'strawberry', fill_side: 'right' },
+      { phrase: 'take out', context: 'Take the tray out of the oven — ______ carefully.', category: 'Verb', fill_word: 'take out', fill_side: 'right' },
+      { phrase: 'tomato', context: 'Slice the ______ and add it to the salad.', category: 'Food', fill_word: 'tomato', fill_side: 'right' },
+      { phrase: 'tuna', context: 'She made a ______ and egg sandwich.', category: 'Food', fill_word: 'tuna', fill_side: 'right' },
+      { phrase: 'two bars of chocolate', context: 'He ate ______ while watching a film.', category: 'Food', fill_word: 'two bars of', fill_side: 'left' },
+      { phrase: 'vanilla ice cream', context: 'For dessert we had ______ with hot chocolate sauce.', category: 'Food', fill_word: 'vanilla', fill_side: 'left' },
+    ],
+    sortColumns: ['Food', 'Phrase', 'Verb', 'Kitchen'],
+    scenarios: [
+      {
+        situation: 'It\'s 7pm. You\'re tired and don\'t want to cook. You tell your friend:',
+        lines: [],
+        choices: ['Let\'s make a snack together.','Let\'s get a takeaway tonight.','Let\'s prepare some soup.','Let\'s take out the freezer.'],
+        correct: 1,
+        explanation: '"Let\'s get a takeaway tonight" — the perfect phrase for ordering food instead of cooking!'
+      },
+      {
+        situation: 'You\'re texting a friend: "Can you buy some eggs ___?" (You mean: while you\'re travelling home)',
+        lines: [],
+        choices: ['for dessert','on the way back','make a snack','get a takeaway'],
+        correct: 1,
+        explanation: '"On the way back" — a very useful everyday phrase!'
+      },
+      {
+        situation: 'You want a quick something to eat. Not a full meal. You say:',
+        lines: [],
+        choices: ['I\'ll prepare a big dinner.','I\'ll get a takeaway.','I\'ll make a snack.','I\'ll boil some spaghetti Bolognese.'],
+        correct: 2,
+        explanation: '"I\'ll make a snack" — snacks are quick and small!'
+      },
+    ]
+  },
+  {
+    id: 3,
+    label: 'Lesson 3',
+    title: 'Grammar 2.2',
+    subtitle: 'Food Types & Descriptions',
+    color: '#58B88A',
+    items: [
+      { phrase: 'a packet of cornflakes', context: 'He poured ______ cornflakes into a bowl.', category: 'Container', fill_word: 'a packet of', fill_side: 'left' },
+      { phrase: 'basil', context: 'Add fresh ______ to the pizza.', category: 'Food', fill_word: 'basil', fill_side: 'right' },
+      { phrase: 'classic', context: 'This is a ______ Italian recipe.', category: 'Adjective', fill_word: 'classic', fill_side: 'right' },
+      { phrase: 'cola', context: 'He ordered a burger and a ______.', category: 'Food', fill_word: 'cola', fill_side: 'right' },
+      { phrase: 'egg and tuna sandwich', context: 'She made an ______ for lunch.', category: 'Food', fill_word: 'egg and tuna sandwich', fill_side: 'right' },
+      { phrase: 'fridge', context: 'Keep the mozzarella cheese in the ______.', category: 'Kitchen', fill_word: 'fridge', fill_side: 'right' },
+      { phrase: 'ham', context: 'He put ______ and cheese in his sandwich.', category: 'Food', fill_word: 'ham', fill_side: 'right' },
+      { phrase: 'hamburger', context: 'We ate a ______ and chips for lunch.', category: 'Food', fill_word: 'hamburger', fill_side: 'right' },
+      { phrase: 'hungry', context: 'I\'m really ______ — let\'s eat!', category: 'Adjective', fill_word: 'hungry', fill_side: 'right' },
+      { phrase: 'mozzarella cheese', context: 'The pizza had fresh ______ on top.', category: 'Food', fill_word: 'mozzarella cheese', fill_side: 'right' },
+      { phrase: 'mushroom', context: 'Add sliced ______ to the omelette.', category: 'Food', fill_word: 'mushroom', fill_side: 'right' },
+      { phrase: 'olive oil', context: 'Drizzle ______ over the salad.', category: 'Food', fill_word: 'olive oil', fill_side: 'right' },
+      { phrase: 'pizza', context: 'We ordered a large ______ with mushrooms.', category: 'Food', fill_word: 'pizza', fill_side: 'right' },
+      { phrase: 'seafood', context: 'He loves ______ — especially prawns and squid.', category: 'Food', fill_word: 'seafood', fill_side: 'right' },
+      { phrase: 'typical', context: 'This dish is ______ of Spanish cuisine.', category: 'Adjective', fill_word: 'typical', fill_side: 'right' },
+    ],
+    sortColumns: ['Food', 'Kitchen', 'Container', 'Adjective'],
+    scenarios: [
+      {
+        situation: 'Your friend asks: "What\'s in your sandwich?" You have egg, tuna and mayo. You say:',
+        lines: [],
+        choices: ['It\'s a classic hamburger.','It\'s an egg and tuna sandwich.','It\'s a packet of cornflakes.','It\'s a seafood pizza.'],
+        correct: 1,
+        explanation: 'An "egg and tuna sandwich" — describe it using the chunk!'
+      },
+      {
+        situation: 'It\'s lunchtime. Your stomach is growling. You tell your teacher:',
+        lines: [],
+        choices: ['I\'m very typical.','I\'m classic today.','I\'m really hungry!','I\'m fridge.'],
+        correct: 2,
+        explanation: '"I\'m really hungry!" — the natural way to say you need food.'
+      },
+    ]
+  },
+  {
+    id: 4,
+    label: 'Lesson 4',
+    title: 'Listening 2.3',
+    subtitle: 'Cooking Verbs & Methods',
+    color: '#C47ED6',
+    items: [
+      { phrase: 'a cup of flour', context: 'The recipe needs ______ flour.', category: 'Container', fill_word: 'a cup of', fill_side: 'left' },
+      { phrase: 'banana', context: 'Slice a ______ and add it to your porridge.', category: 'Food', fill_word: 'banana', fill_side: 'right' },
+      { phrase: 'boil potatoes', context: 'You need to ______ for about 20 minutes.', category: 'Cooking Verb', fill_word: 'boil', fill_side: 'left' },
+      { phrase: 'chop fruit', context: '______ the fruit before mixing it in.', category: 'Cooking Verb', fill_word: 'Chop', fill_side: 'left' },
+      { phrase: 'fantastic', context: 'This homemade pizza tastes ______!', category: 'Adjective', fill_word: 'fantastic', fill_side: 'right' },
+      { phrase: 'fast food', context: 'He eats ______ three times a week.', category: 'Food', fill_word: 'fast food', fill_side: 'right' },
+      { phrase: 'for breakfast', context: 'I usually have pancakes ______.', category: 'Phrase', fill_word: 'for breakfast', fill_side: 'right' },
+      { phrase: 'fry meat', context: '______ the meat in a hot pan.', category: 'Cooking Verb', fill_word: 'Fry', fill_side: 'left' },
+      { phrase: 'fry an omelette', context: 'She decided to ______ an omelette for dinner.', category: 'Cooking Verb', fill_word: 'fry', fill_side: 'left' },
+      { phrase: 'healthy', context: 'Fruit and vegetables are very ______.', category: 'Adjective', fill_word: 'healthy', fill_side: 'right' },
+      { phrase: 'heat', context: '______ the sauce in the pan before serving.', category: 'Cooking Verb', fill_word: 'Heat', fill_side: 'left' },
+      { phrase: 'mix eggs with potatoes', context: 'In a Spanish omelette, you ______.', category: 'Cooking Verb', fill_word: 'mix', fill_side: 'left' },
+      { phrase: 'mixture', context: 'Stir the ______ until it\'s smooth.', category: 'Food/Cooking', fill_word: 'mixture', fill_side: 'right' },
+      { phrase: 'omelette', context: 'A Spanish ______ uses eggs and potatoes.', category: 'Food', fill_word: 'omelette', fill_side: 'right' },
+      { phrase: 'on both sides', context: 'Fry the omelette ______ until golden.', category: 'Phrase', fill_word: 'on both sides', fill_side: 'right' },
+      { phrase: 'pan', context: 'Heat oil in a large frying ______.', category: 'Kitchen', fill_word: 'pan', fill_side: 'right' },
+      { phrase: 'pancake', context: 'She made a ______ with honey and strawberries.', category: 'Food', fill_word: 'pancake', fill_side: 'right' },
+      { phrase: 'put on top of', context: '______ the cheese ______ the pizza.', category: 'Phrase', fill_word: 'put', fill_side: 'left' },
+      { phrase: 'recipe', context: 'Follow the ______ carefully.', category: 'Food/Cooking', fill_word: 'recipe', fill_side: 'right' },
+      { phrase: 'recommend', context: 'I would ______ the grilled salmon.', category: 'Verb', fill_word: 'recommend', fill_side: 'right' },
+      { phrase: 'salad', context: 'She made a fresh green ______ for the starter.', category: 'Food', fill_word: 'salad', fill_side: 'right' },
+      { phrase: 'slice cheese', context: '______ the cheese thinly before serving.', category: 'Cooking Verb', fill_word: 'Slice', fill_side: 'left' },
+      { phrase: 'take out of the pan', context: 'When the omelette is ready, ______ it.', category: 'Phrase', fill_word: 'take out of the pan', fill_side: 'right' },
+      { phrase: 'try', context: '______ a piece — it\'s delicious!', category: 'Verb', fill_word: 'Try', fill_side: 'left' },
+      { phrase: 'unhealthy', context: 'Eating too much fast food is ______.', category: 'Adjective', fill_word: 'unhealthy', fill_side: 'right' },
+      { phrase: 'yummy', context: 'These pancakes are absolutely ______!', category: 'Adjective', fill_word: 'yummy', fill_side: 'right' },
+    ],
+    sortColumns: ['Cooking Verb', 'Food', 'Adjective', 'Kitchen', 'Phrase'],
+    scenarios: [
+      {
+        situation: 'You\'re explaining how to make a Spanish omelette. Step 3 is:',
+        lines: ['Step 1: Boil the potatoes.', 'Step 2: Chop the potatoes.', 'Step 3: ???'],
+        choices: ['Slice the pan.','Mix eggs with potatoes.','Take out of the fridge.','Recommend the mixture.'],
+        correct: 1,
+        explanation: '"Mix eggs with potatoes" — the classic Spanish omelette technique!'
+      },
+      {
+        situation: 'Your friend eats chips and cola every day. You tell them:',
+        lines: [],
+        choices: ['That\'s very yummy and healthy!','That\'s really unhealthy — try some salad!','That\'s a fantastic recipe!','I recommend fast food every day!'],
+        correct: 1,
+        explanation: '"That\'s really unhealthy" — use the adjective naturally in advice!'
+      },
+    ]
+  },
+  {
+    id: 5,
+    label: 'Lesson 5',
+    title: 'Reading 2.4 & 2.5',
+    subtitle: 'Restaurants & World Food',
+    color: '#E8C14A',
+    items: [
+      { phrase: 'chef', context: 'The ______ prepared an amazing tasting menu.', category: 'Person', fill_word: 'chef', fill_side: 'right' },
+      { phrase: 'delicious food', context: 'The restaurant is famous for its ______.', category: 'Food', fill_word: 'delicious', fill_side: 'left' },
+      { phrase: 'dish', context: 'The signature ______ is the grilled salmon.', category: 'Food', fill_word: 'dish', fill_side: 'right' },
+      { phrase: 'expensive', context: 'The restaurant is quite ______ — about £50 per person.', category: 'Adjective', fill_word: 'expensive', fill_side: 'right' },
+      { phrase: 'experience', context: 'Eating at that restaurant was an unforgettable ______.', category: 'Noun', fill_word: 'experience', fill_side: 'right' },
+      { phrase: 'floating', context: 'This is a ______ restaurant on the river.', category: 'Adjective', fill_word: 'floating', fill_side: 'right' },
+      { phrase: 'fresh food', context: 'The market sells only ______ from local farms.', category: 'Food', fill_word: 'fresh', fill_side: 'left' },
+      { phrase: 'go out for a meal', context: 'We decided to ______ to celebrate her birthday.', category: 'Phrase', fill_word: 'go out for a meal', fill_side: 'right' },
+      { phrase: 'grilled salmon', context: 'I ordered ______ with vegetables.', category: 'Food', fill_word: 'grilled salmon', fill_side: 'right' },
+      { phrase: 'guide', context: 'The travel ______ recommended this restaurant.', category: 'Noun', fill_word: 'guide', fill_side: 'right' },
+      { phrase: 'hot/spicy', context: 'This curry is very ______ — be careful!', category: 'Adjective', fill_word: 'spicy', fill_side: 'right' },
+      { phrase: 'kitchen equipment', context: 'The restaurant has state-of-the-art ______.', category: 'Noun', fill_word: 'kitchen equipment', fill_side: 'right' },
+      { phrase: 'local food', context: 'Try the ______ — it\'s authentic and fresh.', category: 'Food', fill_word: 'local', fill_side: 'left' },
+      { phrase: 'meal', context: 'A three-course ______ costs about £35 per person.', category: 'Food', fill_word: 'meal', fill_side: 'right' },
+      { phrase: 'noodles', context: 'She ordered ______ with vegetables and tofu.', category: 'Food', fill_word: 'noodles', fill_side: 'right' },
+      { phrase: 'office', context: 'They have a lunch delivery service to your ______.', category: 'Noun', fill_word: 'office', fill_side: 'right' },
+      { phrase: 'per person', context: 'The set menu is £25 ______.', category: 'Phrase', fill_word: 'per person', fill_side: 'right' },
+      { phrase: 'price', context: 'The ______ was reasonable for such a nice place.', category: 'Noun', fill_word: 'price', fill_side: 'right' },
+      { phrase: 'serve', context: 'They ______ breakfast from 7am to 11am.', category: 'Verb', fill_word: 'serve', fill_side: 'right' },
+      { phrase: 'speciality', context: 'The house ______ is the seafood pasta.', category: 'Food', fill_word: 'speciality', fill_side: 'right' },
+      { phrase: 'spicy food', context: 'I can\'t eat ______ — it upsets my stomach.', category: 'Food', fill_word: 'spicy food', fill_side: 'right' },
+      { phrase: 'stalls', context: 'The night market has dozens of food ______.', category: 'Noun', fill_word: 'stalls', fill_side: 'right' },
+      { phrase: 'street food', context: 'Bangkok is famous for its incredible ______.', category: 'Food', fill_word: 'street food', fill_side: 'right' },
+      { phrase: 'strong', context: 'This cheese has a very ______ flavour.', category: 'Adjective', fill_word: 'strong', fill_side: 'right' },
+      { phrase: 'take the metro', context: 'To get to the restaurant, ______ to the city centre.', category: 'Phrase', fill_word: 'take the metro', fill_side: 'right' },
+      { phrase: 'taste', context: 'This soup has an unusual ______.', category: 'Noun', fill_word: 'taste', fill_side: 'right' },
+      { phrase: 'traditional food', context: 'Haggis is ______ from Scotland.', category: 'Food', fill_word: 'traditional food', fill_side: 'right' },
+      { phrase: 'vegetarian food', context: 'They have a great selection of ______.', category: 'Food', fill_word: 'vegetarian food', fill_side: 'right' },
+    ],
+    sortColumns: ['Food', 'Adjective', 'Phrase', 'Noun', 'Person'],
+    scenarios: [
+      {
+        situation: 'A tourist asks you: "How do I get to the floating restaurant?" You say:',
+        lines: [],
+        choices: ['Take the menu.','Take the metro to the riverside.','Go out for a meal downtown.','Serve the traditional food.'],
+        correct: 1,
+        explanation: '"Take the metro to the riverside" — great directional advice!'
+      },
+      {
+        situation: 'You\'re reviewing a restaurant. The food was great but costly. You write:',
+        lines: [],
+        choices: ['The food was spicy food and cheap.','The fresh food was excellent but expensive.','The street food was floating.','The speciality was the price.'],
+        correct: 1,
+        explanation: '"The fresh food was excellent but expensive" — a natural balanced review!'
+      },
+    ]
+  },
+  {
+    id: 6,
+    label: 'Lesson 6',
+    title: 'Grammar 2.5',
+    subtitle: 'Unusual Food Events',
+    color: '#58B88A',
+    items: [
+      { phrase: 'crocodile', context: 'In Australia, you can eat ______ meat.', category: 'Food', fill_word: 'crocodile', fill_side: 'right' },
+      { phrase: 'food festival', context: 'The local ______ happens every summer.', category: 'Event', fill_word: 'food festival', fill_side: 'right' },
+      { phrase: 'happen', context: 'The festival ______ once a year in the main square.', category: 'Verb', fill_word: 'happens', fill_side: 'right' },
+      { phrase: 'main square', context: 'The market takes place in the ______.', category: 'Place', fill_word: 'main square', fill_side: 'right' },
+      { phrase: 'orange', context: 'She squeezed a fresh ______ into the glass.', category: 'Food', fill_word: 'orange', fill_side: 'right' },
+      { phrase: 'squash', context: 'They cooked ______ soup for the festival.', category: 'Food', fill_word: 'squash', fill_side: 'right' },
+      { phrase: 'supermarket', context: 'I bought everything at the ______.', category: 'Place', fill_word: 'supermarket', fill_side: 'right' },
+      { phrase: 'team', context: 'Each ______ had to prepare a dish in 30 minutes.', category: 'Noun', fill_word: 'team', fill_side: 'right' },
+      { phrase: 'throw', context: 'At La Tomatina, people ______ tomatoes at each other.', category: 'Verb', fill_word: 'throw', fill_side: 'right' },
+      { phrase: 'wild', context: 'The forest mushrooms are ______ — not from a shop.', category: 'Adjective', fill_word: 'wild', fill_side: 'right' },
+    ],
+    sortColumns: ['Food', 'Event', 'Place', 'Verb', 'Adjective'],
+    scenarios: [
+      {
+        situation: 'You\'re describing La Tomatina to a friend. You say:',
+        lines: [],
+        choices: ['People eat tomatoes in the supermarket.','People throw tomatoes in the main square!','The team squashes oranges at the food festival.','Wild crocodiles happen there every year.'],
+        correct: 1,
+        explanation: '"People throw tomatoes in the main square!" — using three key chunks perfectly!'
+      },
+      {
+        situation: 'A travel blog asks: "When does the food festival happen?" You write:',
+        lines: [],
+        choices: ['It happens to the supermarket.','It happens wild and throw.','It happens once a year in the main square.','It happens the team orange.'],
+        correct: 2,
+        explanation: '"It happens once a year in the main square" — natural and accurate!'
+      },
+    ]
+  },
+  {
+    id: 7,
+    label: 'Lesson 7',
+    title: 'Speaking 2.6',
+    subtitle: 'Ordering in a Restaurant',
+    color: '#E8724A',
+    items: [
+      { phrase: 'Anything else?', context: 'The waiter said: "______ Can I get you a drink?"', category: 'Service Phrase', fill_word: 'Anything else?', fill_side: 'left' },
+      { phrase: 'Enjoy your meal!', context: 'The waiter smiled and said: "______"', category: 'Service Phrase', fill_word: 'Enjoy your meal!', fill_side: 'left' },
+      { phrase: 'Here you are', context: 'The waiter brought the food and said: "______"', category: 'Service Phrase', fill_word: 'Here you are', fill_side: 'left' },
+      { phrase: 'large', context: 'I\'d like a ______ cola, please.', category: 'Size', fill_word: 'large', fill_side: 'right' },
+      { phrase: 'menu', context: 'Could I see the ______, please?', category: 'Restaurant', fill_word: 'menu', fill_side: 'right' },
+      { phrase: 'mineral water', context: 'I\'ll have a glass of ______, please.', category: 'Food', fill_word: 'mineral water', fill_side: 'right' },
+      { phrase: 'order', context: 'Are you ready to ______?', category: 'Verb', fill_word: 'order', fill_side: 'right' },
+      { phrase: 'pence', context: 'That\'s four pounds and fifty ______, please.', category: 'Money', fill_word: 'pence', fill_side: 'right' },
+      { phrase: 'pound', context: 'This burger costs six ______ and ninety-nine pence.', category: 'Money', fill_word: 'pounds', fill_side: 'right' },
+      { phrase: 'small', context: 'A ______ orange juice, please.', category: 'Size', fill_word: 'small', fill_side: 'right' },
+    ],
+    sortColumns: ['Service Phrase', 'Food', 'Restaurant', 'Money', 'Size'],
+    scenarios: [
+      {
+        situation: 'You\'re at a restaurant. The waiter comes over. What do you say first?',
+        lines: ['Waiter: "Good evening! Are you ready to order?"'],
+        choices: ['Enjoy your meal!','Here you are.','Yes, I\'d like the grilled salmon, please.','Anything else?'],
+        correct: 2,
+        explanation: 'When the waiter asks, you give your order — "I\'d like the grilled salmon, please"!'
+      },
+      {
+        situation: 'You want a big cola. How do you order it?',
+        lines: ['Waiter: "What would you like to drink?"'],
+        choices: ['A pence cola, please.','A pound cola, please.','A large cola, please.','A menu cola, please.'],
+        correct: 2,
+        explanation: '"A large cola, please" — use "large" for a big size!'
+      },
+      {
+        situation: 'The waiter brings your food. They say:',
+        lines: [],
+        choices: ['Here you are. Enjoy your meal!','Anything else? Pence!','Order your mineral water.','Small and large pound please.'],
+        correct: 0,
+        explanation: '"Here you are. Enjoy your meal!" — two perfect service phrases together!'
+      },
+      {
+        situation: 'After you eat, the bill says £12.50. The waiter says:',
+        lines: [],
+        choices: ['That\'s twelve pounds and fifty pence, please.','That\'s twelve small and large, please.','That\'s twelve menu and order.','That\'s twelve mineral water, please.'],
+        correct: 0,
+        explanation: '"Twelve pounds and fifty pence" — how we say prices in English!'
+      },
+    ]
+  },
+];
+
+// Build Lesson 8 from all items
+const allItems = LESSONS.flatMap(l => l.items);
+LESSONS.push({
+  id: 8,
+  label: 'Lesson 8 ★',
+  title: 'Review & Consolidation',
+  subtitle: 'All 7 Lessons — Mega Practice',
+  color: '#C47ED6',
+  items: allItems,
+  sortColumns: ['Food', 'Container', 'Verb', 'Phrase', 'Adjective', 'Kitchen', 'Restaurant', 'Money'],
+  scenarios: LESSONS.flatMap(l => l.scenarios || [])
+});
+
+// ===================== APP STATE =====================
+let currentLesson = 0;
+let currentMode = 0;
+const MODES = ['Flashcards','Fill in','Match','Register Sort','Real Life','Story Builder'];
+const MODE_ICONS = ['🃏','✏️','🔗','🗂️','🎭','📖'];
+
+// ===================== UTILS =====================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function pick(arr, n) { return shuffle(arr).slice(0, n); }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ===================== RENDER NAV =====================
+function renderNav() {
+  const nav = document.querySelector('.lessons-nav');
+  nav.innerHTML = LESSONS.map((l, i) => `
+    <span class="lesson-pill ${i===7?'review':''} ${i===currentLesson?'active':''}" onclick="selectLesson(${i})">${l.label}</span>
+  `).join('');
+}
+
+// ===================== RENDER MAIN =====================
+function renderMain() {
+  const lesson = LESSONS[currentLesson];
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <!-- Lesson header -->
+    <div style="margin-bottom: 20px;">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span style="width:14px; height:40px; border-radius:4px; background:${lesson.color}; display:inline-block; flex-shrink:0;"></span>
+        <div>
+          <div style="font-family:Nunito; font-weight:900; font-size:24px; line-height:1.1;">${lesson.title}</div>
+          <div style="color:var(--clr-muted); font-size:14px; font-weight:500;">${lesson.subtitle} · ${lesson.items.length} items</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode tabs -->
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px;">
+      ${MODES.map((m,i)=>`
+        <button class="mode-tab ${i===currentMode?'active':''}" onclick="selectMode(${i})">${MODE_ICONS[i]} ${m}</button>
+      `).join('')}
+    </div>
+
+    <!-- Mode content -->
+    <div id="mode-content" class="pop-in"></div>
+  `;
+  renderMode();
+}
+
+function selectLesson(i) {
+  currentLesson = i;
+  currentMode = 0;
+  renderNav();
+  renderMain();
+}
+function selectMode(i) {
+  currentMode = i;
+  document.querySelectorAll('.mode-tab').forEach((t,idx) => {
+    t.classList.toggle('active', idx===i);
+  });
+  renderMode();
+}
+
+function renderMode() {
+  const mc = document.getElementById('mode-content');
+  mc.innerHTML = '';
+  mc.className = 'pop-in';
+  if (currentMode===0) renderFlashcards(mc);
+  else if (currentMode===1) renderFillIn(mc);
+  else if (currentMode===2) renderMatch(mc);
+  else if (currentMode===3) renderRegisterSort(mc);
+  else if (currentMode===4) renderRealLife(mc);
+  else if (currentMode===5) renderStoryBuilder(mc);
+}
+
+// ===================== FLASHCARDS =====================
+let fc_items = [], fc_idx = 0, fc_flipped = false, fc_known = [], fc_repeat = [];
+function renderFlashcards(mc) {
+  const lesson = LESSONS[currentLesson];
+  fc_items = shuffle([...lesson.items]);
+  fc_idx = 0; fc_known = []; fc_repeat = [];
+  mc.innerHTML = buildFlashcard();
+  bindFlashcardEvents();
+}
+function buildFlashcard() {
+  const lesson = LESSONS[currentLesson];
+  const total = fc_items.length;
+  if (fc_idx >= total) {
+    return `<div style="text-align:center; padding:48px 24px;">
+      <div style="font-size:56px; margin-bottom:12px;">🎉</div>
+      <div style="font-family:Nunito; font-size:28px; font-weight:900; margin-bottom:8px;">All done!</div>
+      <div style="color:var(--clr-muted); font-size:15px; margin-bottom:24px;">✅ Known: <strong>${fc_known.length}</strong> &nbsp; 🔁 Repeat: <strong>${fc_repeat.length}</strong></div>
+      ${fc_repeat.length > 0 ? `<button onclick="fc_restart_repeat()" style="background:var(--clr-accent);color:white;border:none;border-radius:12px;padding:12px 28px;font-weight:700;font-size:16px;cursor:pointer;margin-right:8px;">Review ${fc_repeat.length} cards</button>` : ''}
+      <button onclick="renderMode()" style="background:var(--clr-accent2);color:white;border:none;border-radius:12px;padding:12px 28px;font-weight:700;font-size:16px;cursor:pointer;">Start over</button>
+    </div>`;
+  }
+  const item = fc_items[fc_idx];
+  const known_pct = total > 0 ? Math.round((fc_known.length/total)*100) : 0;
+  const context_display = item.context.replace('______', '<span style="border-bottom:2px solid rgba(255,255,255,0.6);padding:0 4px;">______</span>');
+  return `
+    <div style="max-width:580px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:13px; color:var(--clr-muted);">
+        <span>${fc_idx+1} / ${total}</span>
+        <span>✅ ${fc_known.length} known</span>
+      </div>
+      <div class="progress-bar" style="margin-bottom:20px;"><div class="progress-fill" style="width:${known_pct}%"></div></div>
+      <div class="card-scene" id="card-scene" onclick="fc_flip()">
+        <div class="card-inner" id="card-inner">
+          <div class="card-face card-front" style="text-align:center;">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--clr-muted); margin-bottom:12px;">TAP TO FLIP</div>
+            <div style="font-family:Nunito; font-weight:900; font-size:clamp(22px,5vw,34px); line-height:1.2; color:var(--clr-text);">${esc(item.phrase)}</div>
+            <div style="margin-top:14px; font-size:12px; color:var(--clr-muted); background:#f5f3ef; border-radius:8px; padding:6px 12px;">${esc(item.category)}</div>
+          </div>
+          <div class="card-face card-back" style="text-align:center;">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; opacity:0.7; margin-bottom:16px;">CONTEXT</div>
+            <div style="font-size:17px; line-height:1.5;">${context_display}</div>
+            <div style="margin-top:16px; font-size:13px; opacity:0.75; font-style:italic;">"${esc(item.phrase)}"</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;" id="fc-btns">
+        <button onclick="fc_action('repeat')" style="flex:1; max-width:180px; padding:14px; border-radius:14px; border:2px solid var(--clr-accent); background:white; color:var(--clr-accent); font-weight:700; font-size:15px; cursor:pointer;">🔁 Repeat</button>
+        <button onclick="fc_action('know')" style="flex:1; max-width:180px; padding:14px; border-radius:14px; border:2px solid var(--clr-accent3); background:white; color:var(--clr-accent3); font-weight:700; font-size:15px; cursor:pointer;">✅ Know it</button>
+      </div>
+    </div>
+  `;
+}
+function bindFlashcardEvents() {}
+function fc_flip() {
+  const ci = document.getElementById('card-inner');
+  if (ci) ci.classList.toggle('flipped');
+}
+function fc_action(type) {
+  if (type==='know') fc_known.push(fc_items[fc_idx]);
+  else fc_repeat.push(fc_items[fc_idx]);
+  fc_idx++;
+  const mc = document.getElementById('mode-content');
+  if (mc) { mc.innerHTML = buildFlashcard(); }
+}
+function fc_restart_repeat() {
+  fc_items = shuffle([...fc_repeat]);
+  fc_idx = 0; fc_known = []; fc_repeat = [];
+  const mc = document.getElementById('mode-content');
+  if (mc) mc.innerHTML = buildFlashcard();
+}
+
+// ===================== FILL IN =====================
+let fill_items = [], fill_answers = {};
+function renderFillIn(mc) {
+  const lesson = LESSONS[currentLesson];
+  fill_items = shuffle([...lesson.items]).slice(0, Math.min(12, lesson.items.length));
+  fill_answers = {};
+  mc.innerHTML = `
+    <div style="max-width:700px;">
+      <div style="font-family:Nunito; font-weight:800; font-size:18px; margin-bottom:16px;">Fill in the missing word or phrase</div>
+      <div id="fill-list">
+        ${fill_items.map((item, i) => {
+          const parts = item.context.split('______');
+          const hint = item.phrase.length > 6 ? item.phrase[0] + '_'.repeat(item.phrase.length - 1) : null;
+          return `<div style="background:white; border-radius:14px; padding:18px 20px; margin-bottom:12px; border:2px solid var(--clr-border); display:flex; align-items:center; gap:8px; flex-wrap:wrap;" id="fill-row-${i}">
+            <span style="font-size:13px; font-weight:700; color:var(--clr-muted); margin-right:4px;">${i+1}.</span>
+            <span style="font-size:16px;">${esc(parts[0])}</span>
+            <input class="fill-input" id="fill-${i}" placeholder="?" autocomplete="off" spellcheck="false" oninput="checkFill(${i})" style="width:${Math.max(90, item.phrase.length*11)}px" />
+            <span style="font-size:16px;">${parts[1] ? esc(parts[1]) : ''}</span>
+            <span id="fill-hint-${i}" style="font-size:11px; color:var(--clr-muted); margin-left:4px;">${hint ? '(hint: '+hint+')' : ''}</span>
+            <span id="fill-fb-${i}" style="font-size:13px; font-weight:700; margin-left:6px;"></span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="showAllFillAnswers()" style="background:white; border:2px solid var(--clr-border); border-radius:10px; padding:10px 20px; font-weight:700; cursor:pointer; font-size:14px;">👁 Show answers</button>
+        <button onclick="renderMode()" style="background:var(--clr-accent2); color:white; border:none; border-radius:10px; padding:10px 20px; font-weight:700; cursor:pointer; font-size:14px;">🔄 New set</button>
+      </div>
+    </div>
+  `;
+}
+function checkFill(i) {
+  const item = fill_items[i];
+  const inp = document.getElementById(`fill-${i}`);
+  const fb = document.getElementById(`fill-fb-${i}`);
+  const val = inp.value.trim().toLowerCase();
+  const correct = item.phrase.toLowerCase();
+  if (val === correct) {
+    inp.classList.remove('wrong'); inp.classList.add('correct');
+    fb.textContent = '✅'; fb.style.color = 'var(--clr-accent3)';
+  } else {
+    inp.classList.remove('correct'); inp.classList.add('wrong');
+    fb.textContent = '';
+  }
+}
+function showAllFillAnswers() {
+  fill_items.forEach((item, i) => {
+    const inp = document.getElementById(`fill-${i}`);
+    if (inp && !inp.classList.contains('correct')) {
+      inp.value = item.phrase;
+      inp.classList.add('correct');
+      const fb = document.getElementById(`fill-fb-${i}`);
+      if (fb) { fb.textContent = '👁'; fb.style.color = 'var(--clr-muted)'; }
+    }
+  });
+}
+
+// ===================== MATCH =====================
+let match_pairs = [], match_sel_left = null, match_sel_right = null, match_matched = new Set();
+function renderMatch(mc) {
+  const lesson = LESSONS[currentLesson];
+  // Build left/right pairs: split phrase at last space (e.g. "a jar of" + "honey")
+  const raw = shuffle([...lesson.items]).slice(0, Math.min(10, lesson.items.length));
+  match_pairs = raw.map(item => {
+    const words = item.phrase.split(' ');
+    if (words.length <= 1) return { left: item.phrase, right: '→ ' + item.context.replace('______','...').slice(0,30), full: item.phrase };
+    // split at approx midpoint
+    const mid = Math.ceil(words.length / 2);
+    return { left: words.slice(0, mid).join(' '), right: words.slice(mid).join(' '), full: item.phrase };
+  });
+  match_sel_left = null; match_sel_right = null; match_matched = new Set();
+  const lefts = shuffle(match_pairs.map((p,i)=>({i, text:p.left})));
+  const rights = shuffle(match_pairs.map((p,i)=>({i, text:p.right})));
+
+  mc.innerHTML = `
+    <div style="max-width:700px;">
+      <div style="font-family:Nunito; font-weight:800; font-size:18px; margin-bottom:6px;">Match the two parts</div>
+      <div style="color:var(--clr-muted); font-size:13px; margin-bottom:18px;">Click a left item, then the matching right item</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" id="match-grid">
+        <div id="match-left" style="display:flex; flex-direction:column; gap:8px;">
+          ${lefts.map(l=>`<div class="match-chip" id="ml-${l.i}" onclick="matchClick('left',${l.i})">${esc(l.text)}</div>`).join('')}
+        </div>
+        <div id="match-right" style="display:flex; flex-direction:column; gap:8px;">
+          ${rights.map(r=>`<div class="match-chip" id="mr-${r.i}" onclick="matchClick('right',${r.i})">${esc(r.text)}</div>`).join('')}
+        </div>
+      </div>
+      <div id="match-complete" style="display:none; text-align:center; padding:32px; font-family:Nunito; font-weight:900; font-size:28px; color:var(--clr-accent3);">
+        🎉 Perfect match!
+        <br><button onclick="renderMode()" style="margin-top:16px; background:var(--clr-accent2);color:white;border:none;border-radius:12px;padding:12px 28px;font-weight:700;font-size:16px;cursor:pointer;">Play again</button>
+      </div>
+    </div>
+  `;
+}
+function matchClick(side, idx) {
+  if (match_matched.has(idx)) return;
+  if (side==='left') {
+    document.querySelectorAll('[id^="ml-"]').forEach(el=>el.classList.remove('selected'));
+    document.getElementById(`ml-${idx}`).classList.add('selected');
+    match_sel_left = idx;
+  } else {
+    document.querySelectorAll('[id^="mr-"]').forEach(el=>el.classList.remove('selected'));
+    document.getElementById(`mr-${idx}`).classList.add('selected');
+    match_sel_right = idx;
+  }
+  if (match_sel_left !== null && match_sel_right !== null) {
+    if (match_sel_left === match_sel_right) {
+      const l = document.getElementById(`ml-${match_sel_left}`);
+      const r = document.getElementById(`mr-${match_sel_right}`);
+      l.classList.remove('selected'); l.classList.add('matched');
+      r.classList.remove('selected'); r.classList.add('matched');
+      match_matched.add(match_sel_left);
+      match_sel_left = null; match_sel_right = null;
+      if (match_matched.size === match_pairs.length) {
+        setTimeout(()=>{ document.getElementById('match-complete').style.display='block'; document.getElementById('match-grid').style.display='none'; }, 300);
+      }
+    } else {
+      const l = document.getElementById(`ml-${match_sel_left}`);
+      const r = document.getElementById(`mr-${match_sel_right}`);
+      l.classList.add('wrong-flash'); r.classList.add('wrong-flash');
+      setTimeout(()=>{ l.classList.remove('selected','wrong-flash'); r.classList.remove('selected','wrong-flash'); }, 400);
+      match_sel_left = null; match_sel_right = null;
+    }
+  }
+}
+
+// ===================== REGISTER SORT =====================
+let sort_items_state = [];
+function renderRegisterSort(mc) {
+  const lesson = LESSONS[currentLesson];
+  const cols = lesson.sortColumns;
+  const items = shuffle([...lesson.items]);
+  sort_items_state = items.map(it => ({ ...it, placed: false, placedCol: null }));
+  
+  mc.innerHTML = `
+    <div style="max-width:900px;">
+      <div style="font-family:Nunito; font-weight:800; font-size:18px; margin-bottom:6px;">Sort into categories</div>
+      <div style="color:var(--clr-muted); font-size:13px; margin-bottom:16px;">Click a word, then click the correct column</div>
+      
+      <!-- word bank -->
+      <div style="background:white; border-radius:14px; padding:16px; border:2px solid var(--clr-border); margin-bottom:20px;" id="sort-bank">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--clr-muted); margin-bottom:10px;">WORD BANK</div>
+        <div id="sort-chips">
+          ${sort_items_state.map((it,i)=>`<span class="sort-chip draggable" id="sc-${i}" onclick="sortChipClick(${i})">${esc(it.phrase)}</span>`).join('')}
+        </div>
+      </div>
+
+      <!-- columns -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px;">
+        ${cols.map((col,ci)=>`
+          <div class="sort-column" id="sort-col-${ci}" onclick="sortColClick(${ci})">
+            <div style="font-family:Nunito; font-weight:800; font-size:14px; margin-bottom:10px; color:var(--clr-text);">${esc(col)}</div>
+            <div id="sort-col-items-${ci}" style="min-height:40px;"></div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="checkSort()" style="background:var(--clr-accent3);color:white;border:none;border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14px;">✅ Check</button>
+        <button onclick="renderMode()" style="background:white;border:2px solid var(--clr-border);border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14px;">🔄 Reset</button>
+      </div>
+      <div id="sort-feedback" style="margin-top:12px; font-weight:700; font-size:15px;"></div>
+    </div>
+  `;
+}
+let sort_selected_chip = null;
+function sortChipClick(i) {
+  sort_selected_chip = i;
+  document.querySelectorAll('.sort-chip').forEach(el=>el.style.outline='none');
+  const el = document.getElementById(`sc-${i}`);
+  if (el) el.style.outline = '3px solid var(--clr-accent2)';
+  document.querySelectorAll('.sort-column').forEach(el=>el.classList.add('highlight'));
+}
+function sortColClick(ci) {
+  if (sort_selected_chip === null) return;
+  const lesson = LESSONS[currentLesson];
+  const cols = lesson.sortColumns;
+  const item = sort_items_state[sort_selected_chip];
+  if (item.placed) { sort_selected_chip = null; return; }
+  item.placed = true;
+  item.placedCol = ci;
+  const chip = document.getElementById(`sc-${sort_selected_chip}`);
+  if (chip) chip.classList.add('placed');
+  const colItems = document.getElementById(`sort-col-items-${ci}`);
+  if (colItems) {
+    const span = document.createElement('span');
+    span.className = 'sort-chip';
+    span.style.background = '#EFF4FB';
+    span.style.borderColor = 'var(--clr-accent2)';
+    span.textContent = item.phrase;
+    span.dataset.itemIdx = sort_selected_chip;
+    colItems.appendChild(span);
+  }
+  document.querySelectorAll('.sort-column').forEach(el=>el.classList.remove('highlight'));
+  sort_selected_chip = null;
+}
+function checkSort() {
+  const lesson = LESSONS[currentLesson];
+  const cols = lesson.sortColumns;
+  let correct = 0, total = 0;
+  sort_items_state.forEach((item, i) => {
+    if (!item.placed) return;
+    total++;
+    const correctCat = item.category;
+    const placedColName = cols[item.placedCol];
+    if (correctCat === placedColName) {
+      correct++;
+      // highlight correct
+      const colEl = document.getElementById(`sort-col-${item.placedCol}`);
+      if (colEl) colEl.classList.add('correct-col');
+    }
+  });
+  const fb = document.getElementById('sort-feedback');
+  if (fb) {
+    const pct = total > 0 ? Math.round(correct/total*100) : 0;
+    fb.textContent = `${correct}/${total} correct (${pct}%)${pct===100?' 🎉 Perfect!':''}`;
+    fb.style.color = pct===100 ? 'var(--clr-accent3)' : 'var(--clr-accent)';
+  }
+}
+
+// ===================== REAL LIFE SCENARIOS =====================
+let scenario_idx = 0, scenario_answered = false;
+function renderRealLife(mc) {
+  const lesson = LESSONS[currentLesson];
+  if (!lesson.scenarios || lesson.scenarios.length === 0) {
+    mc.innerHTML = `<div style="text-align:center;padding:48px;color:var(--clr-muted);">No scenarios available for this lesson yet.</div>`;
+    return;
+  }
+  scenario_idx = 0; scenario_answered = false;
+  mc.innerHTML = `<div id="scenario-wrapper"></div>`;
+  renderScenario();
+}
+function renderScenario() {
+  const lesson = LESSONS[currentLesson];
+  const scenarios = lesson.scenarios;
+  if (scenario_idx >= scenarios.length) {
+    document.getElementById('scenario-wrapper').innerHTML = `
+      <div style="text-align:center; padding:48px;">
+        <div style="font-size:56px; margin-bottom:12px;">🎭</div>
+        <div style="font-family:Nunito; font-size:28px; font-weight:900; margin-bottom:12px;">All scenarios done!</div>
+        <button onclick="scenario_idx=0; renderScenario();" style="background:var(--clr-accent);color:white;border:none;border-radius:12px;padding:12px 28px;font-weight:700;font-size:16px;cursor:pointer;">Start over</button>
+      </div>
+    `;
+    return;
+  }
+  const s = scenarios[scenario_idx];
+  scenario_answered = false;
+  document.getElementById('scenario-wrapper').innerHTML = `
+    <div style="max-width:620px;">
+      <div style="color:var(--clr-muted); font-size:13px; font-weight:700; margin-bottom:10px;">SCENARIO ${scenario_idx+1} / ${scenarios.length}</div>
+      <div style="background:white; border-radius:16px; padding:24px; border:2px solid var(--clr-border); margin-bottom:16px;">
+        <div style="font-size:15px; font-weight:600; margin-bottom:${s.lines&&s.lines.length?'14px':'0'};">${esc(s.situation)}</div>
+        ${(s.lines||[]).map(l=>`<div style="background:#f5f3ef; border-radius:8px; padding:10px 14px; font-size:14px; color:var(--clr-muted); margin-top:8px; font-style:italic;">${esc(l)}</div>`).join('')}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;" id="scenario-choices">
+        ${s.choices.map((ch,ci)=>`
+          <button class="scenario-btn" id="schoice-${ci}" onclick="answerScenario(${ci},${s.correct},'${esc(s.explanation).replace(/'/g,'&#39;')}')">${String.fromCharCode(65+ci)}. ${esc(ch)}</button>
+        `).join('')}
+      </div>
+      <div id="scenario-feedback" style="margin-top:16px; display:none; background:white; border-radius:12px; padding:16px; border:2px solid var(--clr-accent3);">
+        <div id="scenario-fb-text" style="font-weight:600; font-size:15px;"></div>
+      </div>
+      <div style="margin-top:16px;">
+        <button onclick="scenario_idx++; renderScenario();" id="next-scenario-btn" style="display:none; background:var(--clr-accent2);color:white;border:none;border-radius:12px;padding:12px 28px;font-weight:700;font-size:15px;cursor:pointer;">Next scenario →</button>
+      </div>
+    </div>
+  `;
+}
+function answerScenario(chosen, correct, explanation) {
+  if (scenario_answered) return;
+  scenario_answered = true;
+  const correctBtn = document.getElementById(`schoice-${correct}`);
+  const chosenBtn = document.getElementById(`schoice-${chosen}`);
+  document.querySelectorAll('[id^="schoice-"]').forEach(b=>b.style.pointerEvents='none');
+  if (chosen === correct) {
+    chosenBtn.classList.add('correct-ans');
+  } else {
+    chosenBtn.classList.add('wrong-ans');
+    if (correctBtn) correctBtn.classList.add('correct-ans');
+  }
+  const fb = document.getElementById('scenario-feedback');
+  const fbText = document.getElementById('scenario-fb-text');
+  if (fb && fbText) {
+    fb.style.display = 'block';
+    fb.style.borderColor = chosen===correct ? 'var(--clr-accent3)' : 'var(--clr-accent)';
+    fbText.innerHTML = (chosen===correct ? '✅ ' : '❌ ') + explanation;
+  }
+  const nextBtn = document.getElementById('next-scenario-btn');
+  if (nextBtn) nextBtn.style.display = 'inline-block';
+}
+
+// ===================== STORY BUILDER =====================
+let story_chunks = [];
+function renderStoryBuilder(mc) {
+  const lesson = LESSONS[currentLesson];
+  story_chunks = pick(lesson.items, 5);
+  mc.innerHTML = `
+    <div style="max-width:680px;">
+      <div style="font-family:Nunito; font-weight:800; font-size:18px; margin-bottom:6px;">The Story Builder</div>
+      <div style="color:var(--clr-muted); font-size:13px; margin-bottom:18px;">Use all 5 chunks in your story. They'll be ticked off automatically!</div>
+
+      <div style="background:white; border-radius:14px; padding:20px; border:2px solid var(--clr-border); margin-bottom:18px;">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--clr-muted); margin-bottom:12px;">YOUR 5 CHUNKS</div>
+        <div id="story-checklist" style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${story_chunks.map((it,i)=>`<span class="story-tag pending" id="stag-${i}">○ ${esc(it.phrase)}</span>`).join('')}
+        </div>
+      </div>
+
+      <textarea class="story-textarea" id="story-text" placeholder="Write your story here using the 5 chunks above..." oninput="checkStoryChunks()"></textarea>
+      
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="renderMode()" style="background:var(--clr-accent2);color:white;border:none;border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14px;">🔀 New chunks</button>
+        <button onclick="document.getElementById('story-text').value=''; checkStoryChunks();" style="background:white;border:2px solid var(--clr-border);border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14px;">🗑 Clear</button>
+      </div>
+      <div id="story-complete" style="display:none; margin-top:14px; background:#edfaf3; border:2px solid var(--clr-accent3); border-radius:12px; padding:14px; font-weight:700; color:var(--clr-accent3); font-size:15px;">
+        🎉 Amazing! You used all 5 chunks!
+      </div>
+    </div>
+  `;
+}
+function checkStoryChunks() {
+  const text = (document.getElementById('story-text').value || '').toLowerCase();
+  let allDone = true;
+  story_chunks.forEach((it,i) => {
+    const tag = document.getElementById(`stag-${i}`);
+    if (!tag) return;
+    const found = text.includes(it.phrase.toLowerCase());
+    if (found) {
+      tag.className = 'story-tag done';
+      tag.textContent = '✓ ' + it.phrase;
+    } else {
+      tag.className = 'story-tag pending';
+      tag.textContent = '○ ' + it.phrase;
+      allDone = false;
+    }
+  });
+  const comp = document.getElementById('story-complete');
+  if (comp) comp.style.display = allDone ? 'block' : 'none';
+}
+
+// ===================== BOOT =====================
+window.selectLesson = selectLesson;
+window.selectMode = selectMode;
+window.fc_flip = fc_flip;
+window.fc_action = fc_action;
+window.fc_restart_repeat = fc_restart_repeat;
+window.checkFill = checkFill;
+window.showAllFillAnswers = showAllFillAnswers;
+window.matchClick = matchClick;
+window.sortChipClick = sortChipClick;
+window.sortColClick = sortColClick;
+window.checkSort = checkSort;
+window.answerScenario = answerScenario;
+window.checkStoryChunks = checkStoryChunks;
+window.scenario_idx = 0;
+
+renderNav();
+renderMain();
+</script>
+</body>
+</html>
